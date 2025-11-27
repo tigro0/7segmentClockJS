@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clock</title>
+        <script>
+            // Apply simple/complex class as early as possible to avoid flash.
+            try{
+                const raw = localStorage.getItem('clockConfig');
+                if(raw){
+                    const cfg = JSON.parse(raw);
+                    if(cfg && cfg.renderComplex === false){
+                        document.documentElement.classList.add('simple');
+                    } else {
+                        document.documentElement.classList.remove('simple');
+                    }
+                }
+            }catch(e){/* ignore */}
+        </script>
+</head>
+<body>
+        <div id="digital-clock" class="clock-container"></div>
+        <div class="controls" style="display:flex;align-items:center;gap:12px;margin-left:8px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:8px;color:#ddd;font-size:14px;">
+                <input id="render-mode-toggle" type="checkbox" checked>
+                <span id="render-mode-label">Realistic rendering</span>
+            </label>
+
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <label style="color:#ddd;font-size:13px;display:flex;align-items:center;gap:6px">
+                    <span>Primary</span>
+                    <input id="lit-color-picker" type="color" title="Primary lit color">
+                </label>
+                <label style="color:#ddd;font-size:13px;display:flex;align-items:center;gap:6px">
+                    <span>Inner</span>
+                    <input id="lit-inner-picker" type="color" title="Inner lit color">
+                </label>
+                <label style="color:#ddd;font-size:13px;display:flex;align-items:center;gap:6px">
+                    <span>Off</span>
+                    <input id="off-color-picker" type="color" title="Off segment color">
+                </label>
+                <label style="color:#ddd;font-size:13px;display:flex;align-items:center;gap:6px">
+                    <span>BG</span>
+                    <input id="simple-bg-picker" type="color" title="Simple background color">
+                </label>
+                <label style="color:#ddd;font-size:13px;display:flex;align-items:center;gap:6px">
+                    <span>FG</span>
+                    <input id="simple-fg-picker" type="color" title="Simple foreground color">
+                </label>
+            </div>
+        </div>
+        <script src="index.js"></script>
+        <style>
+        
+        :root{
+            --digit-width: 110px;
+            --digit-height: 200px;
+            --seg-thickness: 24px;
+            --bg-top: #060606;
+            --bg-bottom: #0d0d0d;
+            --panel-fade: rgba(255,255,255,0.02);
+            --off-top: #151515;
+            --off-bottom: #0f0f0f;
+            --off-color: #1b1b1b;
+            --lit-color: #ff6a33;
+            --lit-inner: #ffd8b8;
+            --glow-strong: rgba(255,110,60,0.9);
+            --glow-weak: rgba(255,80,30,0.35);
+            --colon-off: #2b2b2b;
+            --simple-bg: #070707;
+            --simple-fg: #ff6a33;
+        }
+
+        html,body{height:100%;}
+        body{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--bg-top) 0%, var(--bg-bottom) 100%);font-family:monospace;margin:0}
+        .clock-container{display:flex;gap:12px;align-items:center;padding:18px;background:linear-gradient(180deg, var(--panel-fade), transparent);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.7);}
+        .digit{position:relative;width:var(--digit-width);height:var(--digit-height);}
+        .seg{position:absolute;left:50%;transform:translateX(-50%);background:var(--off-color);border-radius:12px;transition:all 200ms cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 0 rgba(0,0,0,0));}
+        .seg.on{background:linear-gradient(180deg,var(--lit-inner), var(--lit-color));box-shadow:0 0 18px var(--glow-strong), 0 0 40px var(--glow-weak);}
+
+        /* Horizontal segments (a, g, d) */
+        .seg.a, .seg.g, .seg.d{width:calc(var(--digit-width) - 36px);height:var(--seg-thickness);left:50%;transform:translateX(-50%);}
+        .seg.a{top:12px}
+        .seg.g{top:calc(50% - (var(--seg-thickness) / 2));}
+        .seg.d{bottom:12px}
+
+        /* Vertical segments (b,c,f,e) */
+        .seg.b, .seg.c, .seg.f, .seg.e{width:var(--seg-thickness);height:calc((var(--digit-height) - 72px)/2);left:auto;border-radius:12px}
+        .seg.b{right:-12px;top:28px}
+        .seg.c{right:-12px;bottom:28px}
+        .seg.f{left:12px;top:28px}
+        .seg.e{left:12px;bottom:28px}
+
+        /* Slight bevel for off state */
+        .seg:not(.on){background:linear-gradient(180deg,var(--off-top),var(--off-bottom));box-shadow:inset 0 3px 6px rgba(255,255,255,0.02)}
+
+        .colon{width:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:6px}
+        .colon .dot{width:14px;height:14px;border-radius:50%;background:var(--colon-off);box-shadow:inset 0 -2px 6px rgba(0,0,0,0.6);transition:all 160ms}
+        .colon .dot.on{background:var(--lit-color);box-shadow:0 0 10px var(--glow-strong)}
+
+        /* Controls styling */
+        .controls{position:absolute;top:12px;right:12px;display:flex;gap:10px;align-items:center;background:rgba(0,0,0,0.20);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px);z-index:10}
+        .controls label{display:flex;align-items:center;gap:8px;margin:0;color:#ddd;font-size:13px}
+        .controls, .controls *{font-family:inherit}
+        .controls .group{display:flex;gap:8px;align-items:center}
+        .controls input[type="color"]{width:34px;height:28px;border-radius:6px;border:none;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.45)}
+        .controls input[type="checkbox"]{width:18px;height:18px;cursor:pointer}
+
+          /* Simple mode: flat two-tone background + foreground, no glows
+              support both body.simple (runtime) and html.simple (early) */
+          body.simple, html.simple body { background:var(--simple-bg) }
+          body.simple .clock-container, html.simple .clock-container { box-shadow:none;background:transparent }
+          body.simple .seg.on, html.simple .seg.on { box-shadow:none;background:var(--simple-fg) }
+          body.simple .seg:not(.on), html.simple .seg:not(.on) { background:transparent }
+          body.simple .colon .dot, html.simple .colon .dot { background:transparent }
+          body.simple .colon .dot.on, html.simple .colon .dot.on { box-shadow:none;background:var(--simple-fg) }
+
+        @media (max-width:540px){
+            :root{--digit-width:64px;--digit-height:120px;--seg-thickness:12px}
+            .clock-container{gap:8px;padding:10px}
+        }
+        </style>
+</body>
+</html>
